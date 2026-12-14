@@ -23,6 +23,12 @@ BASE_NAME = "UR5e Base"
 TOOL_NAME = "Hand"
 
 
+def _pose_from_xyz_rpy(xyz_mm, rpy_deg):
+    roll, pitch, yaw = map(math.radians, rpy_deg)
+    # Match ROS 2 fixed-axis roll, pitch, yaw.
+    return transl(*xyz_mm) * rotz(yaw) * roty(pitch) * rotx(roll)
+
+
 class RobotController:
     def __init__(self):
         if EXECUTION_MODE not in VALID_EXECUTION_MODES:
@@ -111,9 +117,7 @@ class RobotController:
 
     @staticmethod
     def build_movel_script(xyz_mm, rpy_deg, a=1.2, v=0.15, t=-1, r=0.0):
-        x, y, z = xyz_mm
-        roll, pitch, yaw = rpy_deg
-        pose = transl(x, y, z) * rotx(math.radians(roll)) * roty(math.radians(pitch)) * rotz(math.radians(yaw))
+        pose = _pose_from_xyz_rpy(xyz_mm, rpy_deg)
         x, y, z, rx, ry, rz = Pose_2_UR(pose)
         values = f"{x/1000.0:.6f},{y/1000.0:.6f},{z/1000.0:.6f},{rx:.6f},{ry:.6f},{rz:.6f}"
         if t is not None and t >= 0:
@@ -133,10 +137,7 @@ class RobotController:
         script, wait_time = self.build_movel_script(xyz_mm, rpy_deg, a, v, t, r)
         success = True
         if EXECUTION_MODE in ("simulation_only", "simulation_and_real"):
-            x, y, z = xyz_mm
-            roll, pitch, yaw = rpy_deg
-            pose = transl(x, y, z) * rotx(math.radians(roll)) * roty(math.radians(pitch)) * rotz(math.radians(yaw))
-            self.robot.MoveL(pose)
+            self.robot.MoveL(_pose_from_xyz_rpy(xyz_mm, rpy_deg))
         if EXECUTION_MODE in ("real_only", "simulation_and_real"):
             success = self.send_script(script, wait_time) if self.real_robot_connected else False
         return success

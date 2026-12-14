@@ -41,6 +41,7 @@ setup(
 
     entry_points={
         "console_scripts": [
+            "gesture_manager_node = social_robot_behaviors.gesture_manager_node:main",
             "behavior_manager_client_node = social_robot_behaviors.behavior_manager_client_node:main",
             "interaction_manager_node = social_robot_behaviors.interaction_manager_node:main",
             'ur5e_pose_client = social_robot_behaviors.ur5e_pose_client:main',

@@ -3,6 +3,7 @@
 import re
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -41,7 +42,7 @@ class VoiceInterpreterNode(Node):
 
         activation_word = self.get_parameter('activation_word').value.lower().strip()
         if self.get_parameter('speech_feedback').value and activation_word:
-            if not text.startswith(activation_word):
+            if not self.has_activation_word(text, activation_word):
                 return
 
         command = self.interpret_text(text)
@@ -60,6 +61,10 @@ class VoiceInterpreterNode(Node):
             f'Voice text "{text}" interpreted as command "{command}"'
         )
 
+    @staticmethod
+    def has_activation_word(text, activation_word):
+        return re.match(rf'{re.escape(activation_word)}\b', text) is not None
+
     def interpret_text(self, text: str):
 
         activation_word = str(
@@ -67,9 +72,16 @@ class VoiceInterpreterNode(Node):
         ).lower().strip()
 
         if activation_word:
-            if not text.startswith(activation_word):
+            if not self.has_activation_word(text, activation_word):
                 return None
             text = text[len(activation_word):].strip()
+
+        text = text.strip(' \t,.:;!?')
+        if text == 'stop':
+            return 'stop'
+
+        if text == 'my gesture':
+            return 'my_gesture'
 
         if 'init' in text or 'home' in text:
             return 'init'
@@ -80,15 +92,16 @@ class VoiceInterpreterNode(Node):
         if text in ('g5', 'gift 5') or re.search(r'\bfive\b|\b(?:give(?:\s+me)?|high)\s*5\b', text):
             return 'give5'
 
-        if 'stop' in text:
-            return 'stop'
-
         return None
 
 
 def main(args=None):
     rclpy.init(args=args)
     node = VoiceInterpreterNode()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()

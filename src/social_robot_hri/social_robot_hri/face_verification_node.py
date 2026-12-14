@@ -2,6 +2,7 @@
 """Authorise once by face, then gate HRI behavior requests."""
 
 from pathlib import Path
+from time import monotonic
 
 import cv2
 import face_recognition
@@ -42,11 +43,20 @@ class FaceVerifier:
                 raise RuntimeError(f'Camera {self.camera_index} is not available.')
             read_frame = camera.read
 
-        print('[FACE] Look at the camera. Press Q to cancel.')
+        print('[FACE] Look at the camera. Press Q to cancel.', flush=True)
+        ready_at = monotonic() + (2 if camera is not None else 0)
         try:
             while rclpy.ok():
                 ok, frame = read_frame()
                 if not ok:
+                    continue
+
+                if monotonic() < ready_at:
+                    cv2.putText(frame, 'Adjusting camera exposure...', (30, 40),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+                    cv2.imshow('Face verification', frame)
+                    if cv2.waitKey(1) & 0xFF == ord('q'):
+                        return False
                     continue
 
                 rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -55,7 +65,7 @@ class FaceVerifier:
                     [encodings[0]], faces[0], tolerance=self.tolerance
                 )[0]
 
-                label = 'AUTHORISED' if authorised else 'UNKNOWN'
+                label = f'AUTHORISED: {self.reference_image.stem}' if authorised else 'UNKNOWN'
                 color = (0, 255, 0) if authorised else (0, 0, 255)
                 cv2.putText(
                     frame, label, (30, 40), cv2.FONT_HERSHEY_SIMPLEX,
@@ -64,8 +74,12 @@ class FaceVerifier:
                 cv2.imshow('Face verification', frame)
 
                 if authorised:
-                    cv2.waitKey(750)
-                    return True
+                    print(f'[FACE] Matched {self.reference_image.stem}.', flush=True)
+                    show_until = monotonic() + 5
+                    while rclpy.ok() and monotonic() < show_until:
+                        if cv2.waitKey(50) & 0xFF == ord('q'):
+                            return False
+                    return rclpy.ok()
                 if cv2.waitKey(1) & 0xFF == ord('q'):
                     return False
             return False
@@ -78,6 +92,7 @@ class FaceVerifier:
 class FaceVerificationNode(Node):
     def __init__(self):
         super().__init__('face_verification_node')
+        self.stop_requested = False
         self.declare_parameter('authorised_user', '')
         self.declare_parameter('camera_index', 0)
         self.declare_parameter('image_topic', '')
@@ -169,7 +184,11 @@ class FaceVerificationNode(Node):
             self.get_logger().warn('Rejected behavior request: user not authorised.')
             return
         command = msg.data.strip()
-        if self.pending_behaviors and command != 'stop':
+        if command == 'stop':
+            self.get_logger().info('Voice stop received. Ending the HRI session.')
+            self.stop_requested = True
+            return
+        if self.pending_behaviors:
             self.get_logger().info(f'Ignored {command} while a sequence is in progress.')
             return
         if not self.count_publishers('/social_behavior/result'):
@@ -177,11 +196,8 @@ class FaceVerificationNode(Node):
                 'No publisher on /social_behavior/result. Restart the updated '
                 'social_robot_behaviors node before sending motion commands.'
             )
-            if command == 'stop':
-                self.publisher_.publish(msg)
             return
-        if command != 'stop':
-            speak(self, f'I will start {command}')
+        speak(self, f'I will start {command}')
         self.pending_behaviors[command] = self.pending_behaviors.get(command, 0) + 1
         self.publisher_.publish(msg)
         self.get_logger().info(f'Authorised behavior: {command}')
@@ -208,8 +224,8 @@ def main(args=None):
     try:
         node = FaceVerificationNode()
         node.verify_user()
-        if rclpy.ok():
-            rclpy.spin(node)
+        while rclpy.ok() and not node.stop_requested:
+            rclpy.spin_once(node)
     except KeyboardInterrupt:
         pass
     except (RuntimeError, FileNotFoundError, ValueError) as error:

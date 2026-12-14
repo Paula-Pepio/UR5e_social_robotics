@@ -1,24 +1,21 @@
 #!/bin/bash
 set -e
 
-# Source ROS 2 Humble
-source /opt/ros/humble/setup.bash
+# Set up ROS for the container command and for interactive Bash terminals.
+ros_env_line='source /root/UR5e_social_robotics/Documentation/Files/Docker/ros_env.sh'
+source /root/UR5e_social_robotics/Documentation/Files/Docker/ros_env.sh
 
-# Source project setup only if it has been built
-if [ -f /root/UR5e_social_robotics/install/setup.bash ]; then
-  source /root/UR5e_social_robotics/install/setup.bash
-else
-  echo "[entrypoint] Workspace not built yet; skipping /root/UR5e_social_robotics/install/setup.bash"
+if ! grep -Fxq "$ros_env_line" "$HOME/.bashrc" 2>/dev/null; then
+  cat >> "$HOME/.bashrc" <<'BASHRC'
+
+# Set up the UR5e workspace for interactive terminals.
+source /root/UR5e_social_robotics/Documentation/Files/Docker/ros_env.sh
+if [ -f /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash ]; then
+  source /usr/share/colcon_argcomplete/hook/colcon-argcomplete.bash
 fi
-
-# Activate the Humble Python environment when it has already been created in
-# the bind-mounted repository.
-if [ -f /root/UR5e_social_robotics/.venv-humble/bin/activate ]; then
-  source /root/UR5e_social_robotics/.venv-humble/bin/activate
+cd /root/UR5e_social_robotics
+BASHRC
 fi
-
-# DDS / ROS 2 networking (clear & explicit)
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
 
 # Teaching banner
 echo "=============================================="

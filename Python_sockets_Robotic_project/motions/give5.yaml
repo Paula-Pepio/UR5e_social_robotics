@@ -11,7 +11,7 @@ steps:
 
   - name: approach_give5
     motion: moveL
-    target_xyz_mm: [-400, -250, 500]
+    target_xyz_mm: [-300, -300, 500]
     target_rpy_deg: [0, 0, 90]
     acceleration: 1.2
     velocity: 0.10
@@ -20,7 +20,7 @@ steps:
 
   - name: give5
     motion: moveL
-    target_xyz_mm: [-400, -300, 500]
+    target_xyz_mm: [-300, -400, 500]
     target_rpy_deg: [0, 0, 90]
     acceleration: 1.2
     velocity: 0.10
@@ -29,7 +29,7 @@ steps:
 
   - name: approach_give5
     motion: moveL
-    target_xyz_mm: [-400, -250, 500]
+    target_xyz_mm: [-300, -300, 500]
     target_rpy_deg: [0, 0, 90]
     acceleration: 1.2
     velocity: 0.10

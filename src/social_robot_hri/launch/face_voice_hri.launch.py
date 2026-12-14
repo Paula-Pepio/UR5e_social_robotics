@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, EmitEvent
+from launch.events import Shutdown
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -23,6 +24,7 @@ def generate_launch_description():
             'authorised_user',
             description='Image filename in Documentation/Files/Camera&Microphone (e.g. Manel.png)',
         ),
+        DeclareLaunchArgument('activation_word', default_value='robot'),
         DeclareLaunchArgument('camera_index', default_value='0'),
         DeclareLaunchArgument(
             'image_topic',
@@ -52,7 +54,6 @@ def generate_launch_description():
             additional_env=speaker_env,
             parameters=[{
                 'microphone_index': ParameterValue(microphone_index, value_type=int),
-                'speech_feedback': True,
             }],
         ),
         Node(
@@ -62,6 +63,7 @@ def generate_launch_description():
             output='screen',
             additional_env=speaker_env,
             parameters=[{
+                'activation_word': ParameterValue(LaunchConfiguration('activation_word'), value_type=str),
                 'output_topic': '/social_behavior/request',
                 'speech_feedback': True,
             }],
@@ -70,6 +72,7 @@ def generate_launch_description():
             package='social_robot_hri',
             executable='face_verification_node',
             name='face_verification_node',
+            on_exit=[EmitEvent(event=Shutdown(reason='Face and voice session ended'))],
             output='screen',
             additional_env=speaker_env,
             parameters=[{

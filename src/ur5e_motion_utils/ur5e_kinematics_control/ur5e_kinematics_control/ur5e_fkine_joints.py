@@ -30,10 +30,10 @@ def euler_from_quaternion(qx, qy, qz, qw):
     return roll, pitch, yaw
 
 
-class UR5eFkineJointState(Node):
+class UR5eFkineJoints(Node):
 
     def __init__(self):
-        super().__init__("ur5e_fkine_joint_state")
+        super().__init__("ur5e_fkine_joints")
 
         self.declare_parameter(
             "target_deg",
@@ -163,7 +163,7 @@ class UR5eFkineJointState(Node):
 
 def main(args=None):
     rclpy.init(args=args)
-    node = UR5eFkineJointState()
+    node = UR5eFkineJoints()
 
     try:
         while rclpy.ok() and not node.done:

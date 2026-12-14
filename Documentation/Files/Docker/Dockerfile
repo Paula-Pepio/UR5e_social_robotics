@@ -38,6 +38,9 @@ RUN apt-get update -o Acquire::Retries=6 --allow-releaseinfo-change && apt-get i
     portaudio19-dev \
     espeak-ng \
     libasound2-dev \
+    alsa-utils \
+    python3-numpy \
+    python3-yaml \
     unzip \
     git \
     wget \
@@ -62,6 +65,7 @@ RUN apt-get update -o Acquire::Retries=6 --allow-releaseinfo-change && apt-get i
     ros-humble-teleop-twist-keyboard \
     ros-humble-rosbridge-server \
     ros-humble-tf-transformations \
+    ros-humble-cv-bridge \
     && rm -rf /var/lib/apt/lists/*
 
 # ============================================================================

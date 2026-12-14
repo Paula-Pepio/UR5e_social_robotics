@@ -21,6 +21,8 @@ setup(
     license='MIT',
     entry_points={'console_scripts': [
         'ur5e_gesture = ur5e_gesture_control.ur5e_gesture:main',
+        'ur5e_gesture_server = ur5e_gesture_control.ur5e_gesture_server:main',
+        'ur5e_gesture_client = ur5e_gesture_control.ur5e_gesture_client:main',
         'ur5e_movej = ur5e_gesture_control.ur5e_movej:main',
         'ur5e_movel = ur5e_gesture_control.ur5e_movel:main',
         'ur5e_planned = ur5e_gesture_control.ur5e_planned:main',

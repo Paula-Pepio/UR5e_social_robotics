@@ -10,7 +10,7 @@ The single-target launch takes six joint angles in degrees and a time in seconds
 Run this in a separate terminal with the workspace sourced.
 
 ```bash
-ros2 launch ur5e_kinematics_control ur5e_joint_target.launch.py \
+ros2 launch ur5e_kinematics_control ur5e_movej_joints.launch.py \
   target_deg:="[-90.0, -90.0, -90.0, -180.0, -90.0, 90.0]" time_sec:=5.0 \
   controller_topic:=/joint_trajectory_controller/joint_trajectory
 ```

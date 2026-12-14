@@ -34,26 +34,24 @@ class VoiceNode(Node):
             device_index=None if microphone_index == -1 else microphone_index
         )
         self.get_logger().info(f'Microphone index: {microphone_index}')
+        self.recognizer.operation_timeout = 10
+
+    def listen(self):
         with self.microphone as source:
-            self.get_logger().info('Calibrating microphone...')
+            self.get_logger().info('Calibrating microphone. Please stay quiet.')
             self.recognizer.adjust_for_ambient_noise(source, duration=0.5)
+            while rclpy.ok():
+                rclpy.spin_once(self, timeout_sec=0)
+                self.read_command(source)
 
-        self.get_logger().info('Voice node started.')
-        self.get_logger().info('Say a command after the listening prompt.')
-
-        self.timer = self.create_timer(0.5, self.read_command)
-
-    def read_command(self):
+    def read_command(self, source):
         try:
-            with self.microphone as source:
-                self.get_logger().info('Listening...')
-                audio = self.recognizer.listen(
-                    source,
-                    timeout=float(self.get_parameter('timeout').value),
-                    phrase_time_limit=float(
-                        self.get_parameter('phrase_time_limit').value
-                    ),
-                )
+            self.get_logger().info('Listening...')
+            audio = self.recognizer.listen(
+                source,
+                timeout=float(self.get_parameter('timeout').value),
+                phrase_time_limit=float(self.get_parameter('phrase_time_limit').value),
+            )
             text = self.recognizer.recognize_google(
                 audio,
                 language=str(self.get_parameter('language').value),
@@ -79,6 +77,10 @@ class VoiceNode(Node):
 def main(args=None):
     rclpy.init(args=args)
     node = VoiceNode()
-    rclpy.spin(node)
-    node.destroy_node()
-    rclpy.shutdown()
+    try:
+        node.listen()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        node.destroy_node()
+        rclpy.try_shutdown()
