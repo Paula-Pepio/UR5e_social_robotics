@@ -92,6 +92,9 @@ class VoiceInterpreterNode(Node):
         if text in ('g5', 'gift 5') or re.search(r'\bfive\b|\b(?:give(?:\s+me)?|high)\s*5\b', text):
             return 'give5'
 
+        if text in ('hello', 'hi', 'say hello', 'wave'):
+            return 'hello'
+
         return None
 
 

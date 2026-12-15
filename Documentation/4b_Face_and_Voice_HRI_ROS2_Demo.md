@@ -306,8 +306,9 @@ ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
   microphone_index:=6 \
   speaker_device:=plughw:CARD=USB,DEV=0 speech_voice:=en-gb
 ```
+> Set `start_orbbec:=false` if the Gemini 2 driver is already publishing.
 
-Set `start_orbbec:=false` if the Gemini 2 driver is already publishing.
+To execute the motion in real ur5e robot, type:
 
 ```bash
 ros2 launch social_robot_hri face_voice_gesture_hri.launch.py \
@@ -338,3 +339,54 @@ With HRI disabled, publish `my_gesture` as the message data. With HRI enabled,
 say **robot my gesture**. The gesture is planned with `execute:=false` and
 executed with `execute:=true`. See the [gesture control README](../src/ur5e_gesture_control/README.md)
 for the YAML format and planning scene.
+
+## 5. Add a new motion with its own voice command
+
+Use the same command name in both nodes. In this example, **robot hello**
+triggers the command `hello`, which selects `hello_moveit.yaml`.
+
+### Add the motion YAML
+
+Save [`hello_moveit.yaml`](../src/ur5e_gesture_control/motions/hello_moveit.yaml)
+in `src/ur5e_gesture_control/motions/`. For a new motion, copy
+`my_gesture_moveit.yaml` to a new filename and adapt the sequence using the
+[gesture control README](../src/ur5e_gesture_control/README.md).
+
+### Register the filename in the gesture manager
+
+Add an entry to the existing `GESTURE_FILES` dictionary in
+[`gesture_manager_node.py`](../src/social_robot_behaviors/social_robot_behaviors/gesture_manager_node.py).
+Use the filename without the directory.
+
+```python
+'hello': 'hello_moveit.yaml',
+```
+
+### Register the spoken phrases in the voice interpreter
+
+In [`voice_interpreter_node.py`](../src/social_robot_hri/social_robot_hri/voice_interpreter_node.py),
+add this check inside `interpret_text()` before the final `return None`.
+The interpreter has already removed the activation word (`robot` by default).
+Return the exact key used in `GESTURE_FILES`.
+
+```python
+if text in ('hello', 'hi', 'say hello', 'wave'):
+    return 'hello'
+```
+
+### Rebuild and test
+
+From the workspace root, rebuild the three packages and source the workspace.
+
+```bash
+.venv-humble/bin/python /usr/bin/colcon build 
+```
+
+Restart the [integrated launch](#4-run-the-integrated-launch) with
+`enable_hri:=true`, `use_fake_hardware:=true` and `execute:=false` to test
+planning. Show the authorised face, wait for the greeting to finish, then
+say **robot hello**. Check the gesture manager log for
+`Started hello using hello_moveit.yaml` and verify that planning succeeds.
+
+No launch file changes are needed. The `gesture_file` argument only selects
+the motion for **robot my gesture**.
